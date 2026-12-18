@@ -9,11 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:my_test_app/main.dart';
 
+import "package:my_test_app/screens/auth/login_screen.dart";
+
 void main() {
   testWidgets('SIG app boots', (WidgetTester tester) async {
     await tester.pumpWidget(const SigApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('SIG'), findsWidgets);
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 }

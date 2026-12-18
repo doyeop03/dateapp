@@ -1,26 +1,13 @@
 import 'package:flutter/material.dart';
-
 import '../../models/match_item.dart';
 import '../../models/waiting_user.dart';
+import '../../services/match_service.dart';
 import '../register/register_friend_screen.dart';
 import 'widgets/match_card_grid.dart';
 import 'widgets/waiting_user_list_card.dart';
 
 class FriendPage extends StatelessWidget {
   const FriendPage({super.key});
-
-  static const List<MatchItem> _matches = [
-    MatchItem(date: '2026.04.28 매칭'),
-    MatchItem(date: '2026.04.28 매칭'),
-  ];
-
-  static const List<WaitingUser> _waitingUsers = [
-    WaitingUser(name: '김하나', phone: '010-1234-4567'),
-    WaitingUser(name: '김하나', phone: '010-1234-4567'),
-    WaitingUser(name: '김하나', phone: '010-1234-4567'),
-    WaitingUser(name: '김두울', phone: '010-5555-3333'),
-    WaitingUser(name: '김두울', phone: '010-5555-3333'),
-  ];
 
   void _openRegisterFriendScreen(BuildContext context) {
     Navigator.push(
@@ -40,18 +27,61 @@ class FriendPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const FriendSectionTitle('매칭성공'),
+            const FriendSectionTitle('매칭'),
             const SizedBox(height: 15),
-            MatchCardGrid(matches: _matches),
+            ValueListenableBuilder<List<MatchItem>>(
+              valueListenable: MatchService.instance.matchesNotifier,
+              builder: (context, matches, child) {
+                if (matches.isEmpty) {
+                  return Container(
+                    padding: const EdgeInsets.all(24),
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        '게스트 모드에서는 매칭을 지원하지 않아요.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                    ),
+                  );
+                }
+                return MatchCardGrid(matches: matches);
+              },
+            ),
             const SizedBox(height: 25),
             PrimaryFriendButton(
               text: '새로운 사람 등록하기',
               onPressed: () => _openRegisterFriendScreen(context),
             ),
             const SizedBox(height: 30),
-            const FriendSectionTitle('대기중 명단'),
+            const FriendSectionTitle('이 기기의 등록 목록'),
             const SizedBox(height: 15),
-            WaitingUserListCard(users: _waitingUsers),
+            ValueListenableBuilder<List<WaitingUser>>(
+              valueListenable: MatchService.instance.waitingUsersNotifier,
+              builder: (context, waitingUsers, child) {
+                if (waitingUsers.isEmpty) {
+                  return Container(
+                    padding: const EdgeInsets.all(24),
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        '등록한 번호가 없어요.',
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                    ),
+                  );
+                }
+                return WaitingUserListCard(users: waitingUsers);
+              },
+            ),
           ],
         ),
       ),
@@ -100,6 +130,7 @@ class FriendTextStyles {
   static const waitingName = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.bold,
+    color: FriendColors.textDark,
   );
 
   static const waitingPhone = TextStyle(
@@ -109,19 +140,12 @@ class FriendTextStyles {
 }
 
 class FriendSectionTitle extends StatelessWidget {
-  final String text;
-
-  const FriendSectionTitle(
-    this.text, {
-    super.key,
-  });
+  final String title;
+  const FriendSectionTitle(this.title, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: FriendTextStyles.sectionTitle,
-    );
+    return Text(title, style: FriendTextStyles.sectionTitle);
   }
 }
 
@@ -139,22 +163,18 @@ class PrimaryFriendButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 55,
+      height: 52,
       child: ElevatedButton(
-        onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: FriendColors.primary,
-          elevation: 2,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(15),
           ),
+          elevation: 0,
         ),
-        child: Text(
-          text,
-          style: FriendTextStyles.buttonText,
-        ),
+        onPressed: onPressed,
+        child: Text(text, style: FriendTextStyles.buttonText),
       ),
     );
   }
 }
-

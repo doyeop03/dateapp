@@ -1,11 +1,16 @@
-//대기중 명단에 필요한 데이터
+// 대기중 유저 데이터 모델
 class WaitingUser {
+  final String id;
   final String name;
   final String phone;
+  final DateTime registeredAt;
+  final bool isMatched;
 
   const WaitingUser({
+    required this.id,
     required this.name,
     required this.phone,
+    required this.registeredAt,
+    this.isMatched = false,
   });
 }
-

@@ -9,6 +9,8 @@ import 'screens/my/my_screen.dart';
 import 'screens/notice/notice_screen.dart';
 import 'core/theme/app_colors.dart';
 
+import 'screens/auth/auth_gate.dart';
+
 /// 앱 실행 시작점
 ///
 /// Flutter 앱은 main() 함수에서 시작함.
@@ -18,13 +20,6 @@ void main() {
 }
 
 /// 앱 전체를 감싸는 최상위 위젯
-///
-/// MaterialApp은 Flutter에서 앱의 기본 설정을 담당함.
-/// 예:
-/// - 앱 이름
-/// - 테마
-/// - 첫 화면
-/// - 디버그 배너 표시 여부
 class SigApp extends StatelessWidget {
   const SigApp({super.key});
 
@@ -32,7 +27,6 @@ class SigApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       /// 앱 이름
-      /// 실제 화면에 무조건 보이는 건 아니지만, 앱 설정값으로 사용됨.
       title: 'SIG',
 
       /// 오른쪽 위 DEBUG 표시 제거
@@ -41,8 +35,8 @@ class SigApp extends StatelessWidget {
       /// 앱 전체 테마 설정
       theme: AppTheme.light(),
 
-      /// 앱이 처음 실행될 때 보여줄 화면
-      home: const MainNavigation(),
+      /// 앱이 처음 실행될 때 인증 상태에 따른 화면 표시 (AuthGate)
+      home: const AuthGate(),
     );
   }
 }
@@ -159,9 +153,9 @@ class _MainNavigationState extends State<MainNavigation> {
       /// 선택되지 않은 아이콘 색상
       unselectedItemColor: Colors.grey,
 
-      /// 아이콘 아래 라벨 숨김
-      showSelectedLabels: false,
-      showUnselectedLabels: false,
+      /// 선택/미선택 항목 라벨 표시
+      showSelectedLabels: true,
+      showUnselectedLabels: true,
 
       /// 탭을 눌렀을 때 실행
       onTap: _changeTab,
@@ -170,19 +164,19 @@ class _MainNavigationState extends State<MainNavigation> {
       items: const [
         BottomNavigationBarItem(
           icon: Icon(Icons.home),
-          label: '',
+          label: '홈',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_add),
-          label: '',
+          label: '친구추가',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.comment),
-          label: '',
+          label: '채팅',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.person),
-          label: '',
+          icon: Icon(Icons.settings),
+          label: '설정',
         ),
       ],
     );

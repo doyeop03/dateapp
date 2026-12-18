@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-
-import '../../../models/chat_item.dart';
+import '../../../models/chat_room.dart';
+import '../chat_detail_screen.dart';
 import '../chat_screen.dart';
 
 class ChatListTile extends StatelessWidget {
-  final ChatItem chat;
+  final ChatRoom room;
 
   const ChatListTile({
     super.key,
-    required this.chat,
+    required this.room,
   });
 
   @override
@@ -16,7 +16,12 @@ class ChatListTile extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(13),
       onTap: () {
-        // TODO: 채팅방 상세 화면으로 이동
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChatDetailScreen(roomId: room.id),
+          ),
+        );
       },
       child: Container(
         height: 72,
@@ -34,13 +39,13 @@ class ChatListTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const ChatAvatar(),
+            ChatAvatar(name: room.targetName),
             const SizedBox(width: 13),
             Expanded(
-              child: ChatTextArea(chat: chat),
+              child: ChatTextArea(room: room),
             ),
             const SizedBox(width: 10),
-            ChatTrailingInfo(chat: chat),
+            ChatTrailingInfo(room: room),
           ],
         ),
       ),
@@ -49,28 +54,36 @@ class ChatListTile extends StatelessWidget {
 }
 
 class ChatAvatar extends StatelessWidget {
-  const ChatAvatar({super.key});
+  final String name;
+
+  const ChatAvatar({
+    super.key,
+    required this.name,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const CircleAvatar(
+    return CircleAvatar(
       radius: 21,
-      backgroundColor: ChatColors.avatarGray,
-      child: Icon(
-        Icons.person,
-        color: Colors.white,
-        size: 28,
+      backgroundColor: ChatColors.primary,
+      child: Text(
+        name.isNotEmpty ? name[0] : '유',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
 }
 
 class ChatTextArea extends StatelessWidget {
-  final ChatItem chat;
+  final ChatRoom room;
 
   const ChatTextArea({
     super.key,
-    required this.chat,
+    required this.room,
   });
 
   @override
@@ -80,18 +93,18 @@ class ChatTextArea extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          chat.name,
+          room.targetName,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: ChatColors.textDark,
-            fontSize: 14,
+            fontSize: 15,
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 5),
         Text(
-          chat.message,
+          room.lastMessage,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
@@ -106,23 +119,23 @@ class ChatTextArea extends StatelessWidget {
 }
 
 class ChatTrailingInfo extends StatelessWidget {
-  final ChatItem chat;
+  final ChatRoom room;
 
   const ChatTrailingInfo({
     super.key,
-    required this.chat,
+    required this.room,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasUnread = chat.unreadCount > 0;
+    final hasUnread = room.unreadCount > 0;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          chat.time,
+          room.formattedTime,
           style: const TextStyle(
             color: ChatColors.textGray,
             fontSize: 12,
@@ -132,15 +145,13 @@ class ChatTrailingInfo extends StatelessWidget {
         const SizedBox(height: 7),
         if (hasUnread)
           Container(
-            width: 20,
-            height: 20,
-            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: const BoxDecoration(
               color: ChatColors.primary,
               shape: BoxShape.circle,
             ),
             child: Text(
-              '${chat.unreadCount}',
+              '${room.unreadCount}',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 11,
@@ -154,4 +165,3 @@ class ChatTrailingInfo extends StatelessWidget {
     );
   }
 }
-

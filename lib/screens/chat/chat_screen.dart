@@ -1,54 +1,55 @@
 import 'package:flutter/material.dart';
-
-import '../../models/chat_item.dart';
+import '../../models/chat_room.dart';
+import '../../services/chat_service.dart';
 import 'widgets/chat_list_tile.dart';
 
 class ChatPage extends StatelessWidget {
   const ChatPage({super.key});
 
-  static const List<ChatItem> _chatItems = [
-    ChatItem(
-      name: '김하나',
-      message: 'ㅎㅇㅋㅋ',
-      time: '방금전',
-      unreadCount: 1,
-    ),
-    ChatItem(
-      name: '김하나',
-      message: '오 언제볼래',
-      time: '오전 11:23',
-      unreadCount: 0,
-    ),
-    ChatItem(
-      name: '김하나',
-      message: '안녕',
-      time: '어제',
-      unreadCount: 1,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Container(
       color: ChatColors.background,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 26, 16, 30),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ChatTitleSection(),
-            const SizedBox(height: 22),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _chatItems.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return ChatListTile(chat: _chatItems[index]);
-              },
+      child: ValueListenableBuilder<List<ChatRoom>>(
+        valueListenable: ChatService.instance.chatRoomsNotifier,
+        builder: (context, rooms, child) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 26, 16, 30),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ChatTitleSection(roomCount: rooms.length),
+                const SizedBox(height: 22),
+                if (rooms.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(30),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        '게스트 모드에서는 채팅을 지원하지 않아요.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey, fontSize: 14),
+                      ),
+                    ),
+                  )
+                else
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: rooms.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      return ChatListTile(room: rooms[index]);
+                    },
+                  ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -63,14 +64,19 @@ class ChatColors {
 }
 
 class ChatTitleSection extends StatelessWidget {
-  const ChatTitleSection({super.key});
+  final int roomCount;
+
+  const ChatTitleSection({
+    super.key,
+    required this.roomCount,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        const Text(
           '채팅',
           style: TextStyle(
             color: ChatColors.textDark,
@@ -78,10 +84,10 @@ class ChatTitleSection extends StatelessWidget {
             fontWeight: FontWeight.w800,
           ),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
-          '서로 매칭이 되면 채팅방이 생겨요\n현재 상호 매칭된 3명과 대화 중이에요',
-          style: TextStyle(
+          '채팅방 $roomCount개',
+          style: const TextStyle(
             color: ChatColors.textGray,
             fontSize: 13,
             height: 1.35,
@@ -92,4 +98,3 @@ class ChatTitleSection extends StatelessWidget {
     );
   }
 }
-
