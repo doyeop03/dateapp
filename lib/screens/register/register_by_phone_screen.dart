@@ -245,53 +245,56 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
                           ),
                         ],
                       ),
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        itemCount: visible.length,
-                        separatorBuilder: (context, index) =>
-                            const Divider(height: 1, color: Color(0xFFF3F4F6)),
-                        itemBuilder: (context, position) {
-                          final index = visible[position];
-                          final isSelected = _selectedIndices.contains(index);
-                          return ListTile(
-                            leading: const CircleAvatar(
-                              backgroundColor: Color(0xFFE5E7EB),
-                              child: Icon(Icons.person, color: Colors.white),
-                            ),
-                            title: Text(
-                              _contacts[index]['name']!,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          itemCount: visible.length,
+                          separatorBuilder: (context, index) =>
+                              const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                          itemBuilder: (context, position) {
+                            final index = visible[position];
+                            final isSelected = _selectedIndices.contains(index);
+                            return ListTile(
+                              leading: const CircleAvatar(
+                                backgroundColor: Color(0xFFE5E7EB),
+                                child: Icon(Icons.person, color: Colors.white),
                               ),
-                            ),
-                            subtitle: Text(
-                              _contacts[index]['phone']!,
-                              style: const TextStyle(
-                                color: Color(0xFF9CA3AF),
-                                fontSize: 13,
+                              title: Text(
+                                _contacts[index]['name']!,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
                               ),
-                            ),
-                            trailing: Icon(
-                              isSelected
-                                  ? Icons.check_circle
-                                  : Icons.radio_button_unchecked,
-                              color: isSelected
-                                  ? const Color(0xFFD45D65)
-                                  : const Color(0xFFE5E7EB),
-                              size: 26,
-                            ),
-                            onTap: () {
-                              setState(() {
-                                if (isSelected) {
-                                  _selectedIndices.remove(index);
-                                } else {
-                                  _selectedIndices.add(index);
-                                }
-                              });
-                            },
-                          );
-                        },
+                              subtitle: Text(
+                                _contacts[index]['phone']!,
+                                style: const TextStyle(
+                                  color: Color(0xFF9CA3AF),
+                                  fontSize: 13,
+                                ),
+                              ),
+                              trailing: Icon(
+                                isSelected
+                                    ? Icons.check_circle
+                                    : Icons.radio_button_unchecked,
+                                color: isSelected
+                                    ? const Color(0xFFD45D65)
+                                    : const Color(0xFFE5E7EB),
+                                size: 26,
+                              ),
+                              onTap: () {
+                                setState(() {
+                                  if (isSelected) {
+                                    _selectedIndices.remove(index);
+                                  } else {
+                                    _selectedIndices.add(index);
+                                  }
+                                });
+                              },
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
