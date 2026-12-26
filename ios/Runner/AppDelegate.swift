@@ -1,6 +1,7 @@
 import Contacts
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -14,6 +15,27 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PhoneContacts") else { return }
+    #if DEBUG
+    FlutterMethodChannel(name: "sig/mock-session", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        let key = "sig.mock.session.v02"
+        switch call.method {
+        case "read": result(UserDefaults.standard.string(forKey: key))
+        case "write":
+          UserDefaults.standard.set(call.arguments as? String, forKey: key)
+          result(nil)
+        case "pushStatus":
+          UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async { result(settings.authorizationStatus == .authorized) }
+          }
+        case "push":
+          UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            DispatchQueue.main.async { result(granted) }
+          }
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
+    #endif
     FlutterMethodChannel(name: "sig/contacts", binaryMessenger: registrar.messenger())
       .setMethodCallHandler { call, result in
         switch call.method {

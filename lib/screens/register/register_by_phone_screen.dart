@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import '../../services/match_controller.dart';
 import '../../services/match_service.dart';
+import '../friend/match_feedback.dart';
 
 class RegisterByPhoneScreen extends StatefulWidget {
   const RegisterByPhoneScreen({super.key});
@@ -16,6 +18,7 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
   List<Map<String, String>> _contacts = [];
   late final AppLifecycleListener _listener;
   bool _loading = false;
+  bool _submitting = false;
   bool _limited = false;
   String? _error;
   String _query = '';
@@ -34,8 +37,12 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
   }
 
   Future<void> _load() async {
-    if (_loading) return;
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+    if (_loading || _submitting) return;
+    if (kIsWeb ||
+        !{
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+        }.contains(defaultTargetPlatform)) {
       _error = 'unsupported';
       return;
     }
@@ -73,7 +80,7 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
     final message = switch (_error) {
       'denied' => '연락처를 불러오려면 설정에서 접근을 허용해 주세요.',
       'restricted' => '이 기기에서는 연락처 접근이 제한되어 있어요.',
-      'unsupported' => '현재 iPhone에서만 연락처를 불러올 수 있어요.',
+      'unsupported' => 'Android 또는 iPhone에서 연락처를 불러올 수 있어요.',
       null => _limited ? '허용한 연락처에 전화번호가 없어요.' : '전화번호가 있는 연락처가 없어요.',
       _ => '연락처를 불러오지 못했어요.',
     };
@@ -84,6 +91,10 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(message, textAlign: TextAlign.center),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('돌아가서 직접 입력'),
+            ),
             if (_error == 'denied' || _limited)
               _settingsButton()
             else if (_error != 'unsupported' && _error != 'restricted')
@@ -94,18 +105,104 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
     );
   }
 
-  void _submitSelectedContacts() {
-    final count = MatchService.instance.addLocalContacts(
-      _selectedIndices.map((index) => _contacts[index]),
-    );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          count == 0 ? '이미 목록에 있는 번호예요.' : '이 기기에서 번호 $count개를 목록에 추가했어요.',
+  Future<void> _submitSelectedContacts() async {
+    if (_submitting) return;
+    final selected = [for (final i in _selectedIndices) _contacts[i]];
+    if (selected.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('선택한 가상 번호 ${selected.length}개를 등록할까요?'),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final row in selected)
+              Text("${row['name']} · ${row['phone']}"),
+          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('등록 확인'),
+          ),
+        ],
       ),
     );
-    Navigator.pop(context);
+    if (!mounted || confirmed != true || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      final outcomes = await MatchController.instance.register([
+        for (final row in selected)
+          RegistrationInput(
+            row['phone']!,
+            label: row['name']!.trim().isEmpty
+                ? '이름 없음'
+                : row['name']!.characters.take(50).toString(),
+          ),
+      ]);
+      if (!mounted) return;
+      final count = outcomes
+          .where((item) => item == RegistrationOutcome.registered)
+          .length;
+      final excluded = outcomes
+          .where((item) => item != RegistrationOutcome.registered)
+          .toSet();
+      final details = excluded.map(registrationMessage).join(' ');
+      final feedback = count == 0 ? details : '번호 $count개를 등록했어요. $details';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(feedback.trim())));
+      if (count > 0 && excluded.isEmpty) {
+        Navigator.pop(context, true);
+      } else if (excluded.isNotEmpty) {
+        final skipped = [
+          for (final (index, result) in outcomes.indexed)
+            if (result != RegistrationOutcome.registered)
+              "${selected[index]['name']} · ${registrationMessage(result)}",
+        ];
+        if (count > 0) {
+          setState(() {
+            for (final (i, result) in outcomes.indexed) {
+              if (result == RegistrationOutcome.registered) {
+                _selectedIndices.remove(_contacts.indexOf(selected[i]));
+              }
+            }
+          });
+        }
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text('등록 $count개 · 제외 ${skipped.length}개'),
+            scrollable: true,
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [for (final detail in skipped) Text(detail)],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('확인'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(matchErrorMessage(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -172,6 +269,7 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: TextField(
+                          key: ValueKey(_contacts),
                           onChanged: (value) => setState(
                             () => _query = value.trim().toLowerCase(),
                           ),
@@ -250,8 +348,10 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
                         child: ListView.separated(
                           padding: const EdgeInsets.symmetric(vertical: 20),
                           itemCount: visible.length,
-                          separatorBuilder: (context, index) =>
-                              const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                          separatorBuilder: (context, index) => const Divider(
+                            height: 1,
+                            color: Color(0xFFF3F4F6),
+                          ),
                           itemBuilder: (context, position) {
                             final index = visible[position];
                             final isSelected = _selectedIndices.contains(index);
@@ -308,7 +408,7 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
                     width: double.infinity,
                     height: 55,
                     child: ElevatedButton(
-                      onPressed: _selectedIndices.isEmpty
+                      onPressed: _submitting || _selectedIndices.isEmpty
                           ? null
                           : _submitSelectedContacts,
                       style: ElevatedButton.styleFrom(
@@ -319,9 +419,9 @@ class _RegisterByPhoneScreenState extends State<RegisterByPhoneScreen> {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        '선택완료',
-                        style: TextStyle(
+                      child: Text(
+                        _submitting ? '등록 중…' : '선택완료',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

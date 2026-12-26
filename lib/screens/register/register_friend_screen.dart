@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'register_by_phone_screen.dart';
+import 'manual_registration_dialog.dart';
 
 class RegisterFriendScreen extends StatelessWidget {
   const RegisterFriendScreen({super.key});
+
+  Future<void> _returnAfterRegistration(
+    BuildContext context,
+    Future<bool?> result,
+  ) async {
+    if (await result == true && context.mounted) Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +49,7 @@ class RegisterFriendScreen extends StatelessWidget {
             children: [
               // 2. 상단 안내 텍스트
               const Text(
-                '어디서 불러올까요?',
+                '어떤 방법으로 등록할까요?',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
@@ -50,7 +58,7 @@ class RegisterFriendScreen extends StatelessWidget {
               ),
               const SizedBox(height: 5), // 위아래 간격
               const Text(
-                '목록에 추가할 연락처를 선택해 주세요.',
+                '가상 번호만 선택해 주세요. 선택한 번호와 별칭만 등록돼요.',
                 style: TextStyle(
                   fontSize: 14,
                   color: Color(0xFF9CA3AF), // 더 연한 회색
@@ -58,6 +66,21 @@ class RegisterFriendScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 30), // 위아래 간격
+              _buildImportCard(
+                context,
+                iconData: Icons.dialpad,
+                title: '전화번호 직접 입력',
+                subtitle: '휴대폰 번호와 본인이 볼 연락처 별칭 입력',
+                onTap: () => _returnAfterRegistration(
+                  context,
+                  showDialog<bool>(
+                    context: context,
+                    builder: (_) => const ManualRegistrationDialog(),
+                  ),
+                ),
+                useCustomIcon: false,
+              ),
+              const SizedBox(height: 12),
               // 3. 불러오기 버튼들 (카드 UI)
               _buildImportCard(
                 context,
@@ -66,14 +89,24 @@ class RegisterFriendScreen extends StatelessWidget {
                 subtitle: '허용한 연락처에서 선택',
                 onTap: () {
                   // 전화번호부 등록 화면으로 이동
-                  Navigator.push(
+                  _returnAfterRegistration(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => const RegisterByPhoneScreen(),
+                    Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RegisterByPhoneScreen(),
+                      ),
                     ),
                   );
                 },
                 useCustomIcon: false,
+              ),
+              const SizedBox(height: 12),
+              const ListTile(
+                enabled: false,
+                leading: Icon(Icons.link),
+                title: Text('카카오 · 인스타 연락처 연동'),
+                subtitle: Text('준비 중'),
               ),
               const SizedBox(height: 25),
 
@@ -99,7 +132,7 @@ class RegisterFriendScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: const [
                           Text(
-                            '이 기기에서만 사용해요',
+                            '등록 사실은 비공개예요',
                             style: TextStyle(
                               color: Color(0xFFE05C66), // 핑크색 텍스트
                               fontWeight: FontWeight.bold,
@@ -108,7 +141,7 @@ class RegisterFriendScreen extends StatelessWidget {
                           ),
                           SizedBox(height: 5),
                           Text(
-                            '선택한 번호는 다른 기기로 전송되지 않으며 서로 등록해도 매칭되지 않아요.',
+                            '서로 번호를 등록한 경우에만 매칭돼요. 입력한 별칭은 나만 볼 수 있어요.',
                             style: TextStyle(
                               color: Color(0xFFFF9E9E), // 더 연한 핑크색 텍스트
                               fontSize: 13,
@@ -182,8 +215,8 @@ class RegisterFriendScreen extends StatelessWidget {
                       color: Color(0xFFF3F4F6), // 전화번호부 아이콘 연한 회색 배경
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.call,
+                    child: Icon(
+                      iconData,
                       color: Color(0xFF6B7280), // 전화번호부 아이콘 색상
                       size: 22,
                     ),

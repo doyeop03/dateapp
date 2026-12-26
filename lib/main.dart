@@ -1,33 +1,91 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import 'core/theme/app_text_styles.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/chat/chat_screen.dart';
 import 'screens/friend/friend_screen.dart';
+import 'screens/friend/match_test_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/my/my_screen.dart';
 import 'screens/notice/notice_screen.dart';
 import 'core/theme/app_colors.dart';
 
 import 'screens/auth/auth_gate.dart';
+import 'services/match_controller.dart';
+import 'services/mock_auth_backend.dart';
+import 'services/mock_session.dart';
 
 /// 앱 실행 시작점
 ///
 /// Flutter 앱은 main() 함수에서 시작함.
 /// runApp() 안에 최상위 위젯을 넣어주면 그 위젯부터 화면이 그려짐.
 void main() {
-  runApp(const SigApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  // v0.2 개발 빌드에만 가상 계정과 데이터 저장소를 주입합니다.
+  if (kDebugMode) {
+    MatchController.instance = MatchController(
+      MockMatchService(storage: DeviceSession()),
+    );
+    runApp(const SigApp());
+  } else {
+    runApp(
+      const MaterialApp(
+        home: Scaffold(body: Center(child: Text('서비스 이용 준비 중입니다.'))),
+      ),
+    );
+  }
 }
 
 /// 앱 전체를 감싸는 최상위 위젯
-class SigApp extends StatelessWidget {
+class SigApp extends StatefulWidget {
   const SigApp({super.key});
+  @override
+  State<SigApp> createState() => _SigAppState();
+}
+
+class _SigAppState extends State<SigApp> with WidgetsBindingObserver {
+  final _nav = GlobalKey<NavigatorState>();
+  final _controller = MatchController.instance;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _controller.profile.addListener(_checkRoutes);
+  }
+
+  void _checkRoutes() {
+    if (!_controller.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_controller.active) {
+          _nav.currentState?.popUntil((route) => route.isFirst);
+        }
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _controller.resume();
+    } else if (kDebugMode && _controller.api is MockMatchService) {
+      (_controller.api as MockMatchService).background = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.profile.removeListener(_checkRoutes);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       /// 앱 이름
       title: 'SIG',
+      navigatorKey: _nav,
 
       /// 오른쪽 위 DEBUG 표시 제거
       debugShowCheckedModeBanner: false,
@@ -69,11 +127,11 @@ class _MainNavigationState extends State<MainNavigation> {
   ///
   /// _selectedIndex가 0이면 HomeScreen,
   /// _selectedIndex가 1이면 FriendPage가 보임.
-  final List<Widget> _pages = const [
-    HomeScreen(),
-    FriendPage(),
-    ChatPage(),
-    MyPage(),
+  late final List<Widget> _pages = [
+    HomeScreen(onOpenMatch: () => _changeTab(1)),
+    const FriendPage(),
+    const ChatPage(),
+    const MyPage(),
   ];
 
   /// 하단 탭을 눌렀을 때 실행되는 함수
@@ -94,7 +152,11 @@ class _MainNavigationState extends State<MainNavigation> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const NoticePage(),
+        builder: (_) => NoticePage(
+          onOpenMatch: () {
+            if (mounted) _changeTab(1);
+          },
+        ),
       ),
     );
   }
@@ -106,7 +168,27 @@ class _MainNavigationState extends State<MainNavigation> {
       appBar: _buildAppBar(),
 
       /// 현재 선택된 탭 번호에 맞는 화면 표시
-      body: _pages[_selectedIndex],
+      body: Column(
+        children: [
+          ValueListenableBuilder(
+            valueListenable: MatchController.instance.loadState,
+            builder: (context, state, _) {
+              if (state.failed) {
+                return TextButton.icon(
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('데이터를 불러오지 못했어요. 다시 시도'),
+                  onPressed: MatchController.instance.refresh,
+                );
+              }
+              if (state.loading && _selectedIndex != 1) {
+                return const LinearProgressIndicator();
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+          Expanded(child: _pages[_selectedIndex]),
+        ],
+      ),
 
       /// 하단 네비게이션 바
       bottomNavigationBar: _buildBottomNavigationBar(),
@@ -119,20 +201,35 @@ class _MainNavigationState extends State<MainNavigation> {
   /// 따로 함수로 빼면 코드가 읽기 쉬워짐.
   AppBar _buildAppBar() {
     return AppBar(
-      title: const Text(
-        'SIG',
-        style: AppTextStyles.appTitle,
-      ),
+      title: const Text('SIG', style: AppTextStyles.appTitle),
       actions: [
-        IconButton(
-          /// 알림 페이지로 이동
-          onPressed: _openNoticePage,
-
-          /// 알림 아이콘
-          icon: const Icon(
-            Icons.notifications_none,
-            color: AppColors.primary,
+        if (kDebugMode && MatchController.instance.hasTestTools)
+          IconButton(
+            tooltip: '매칭 테스트',
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const MatchTestScreen()),
+            ),
+            icon: const Icon(Icons.science_outlined),
           ),
+        ValueListenableBuilder(
+          valueListenable: MatchController.instance.snapshot,
+          builder: (context, data, _) {
+            final unread = data.notifications
+                .where((item) => !item.isRead)
+                .length;
+            return IconButton(
+              tooltip: unread == 0 ? '알림' : '알림 $unread개',
+              onPressed: _openNoticePage,
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: const Icon(
+                  Icons.notifications_none,
+                  color: AppColors.primary,
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
@@ -162,22 +259,10 @@ class _MainNavigationState extends State<MainNavigation> {
 
       /// 하단 탭 아이템들
       items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.home),
-          label: '홈',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_add),
-          label: '친구추가',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.comment),
-          label: '채팅',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.settings),
-          label: '설정',
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.home), label: '홈'),
+        BottomNavigationBarItem(icon: Icon(Icons.person_add), label: '친구추가'),
+        BottomNavigationBarItem(icon: Icon(Icons.comment), label: '채팅'),
+        BottomNavigationBarItem(icon: Icon(Icons.settings), label: '설정'),
       ],
     );
   }
