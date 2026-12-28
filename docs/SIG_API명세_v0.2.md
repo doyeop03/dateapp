@@ -5,6 +5,8 @@
 - 기술 방향: Flutter + Amplify Auth(Cognito), AppSync(GraphQL), Lambda, DynamoDB. 인증 API는 Cognito SDK를 사용하고 아래 인증 이름은 Flutter 서비스 인터페이스의 논리 명칭이다. Q/M/S 이름은 제안 GraphQL operation/구독 이름이다.
 - 목적: 프론트는 같은 계약의 Mock Service로 개발하고, 백엔드는 같은 입력·출력·오류 규격을 실제로 구현한다. DB 내부 구조·해시·인덱스·Lambda 코드와 프론트 DTO를 동일하게 만들 필요는 없다.
 
+> v0.2 정책 개정 · M04는 매칭 전까지만 허용한다. 매칭 이후의 취소 거절에는 기존 CONFLICT 코드를 적용하는 안을 기준으로 Mock을 구현한다.
+
 ## 1. 공통 규약
 
 - 요청/응답 형식: JSON 표현으로 예시, 실제 전송은 GraphQL 변수 및 selection set.
@@ -32,7 +34,7 @@
 | RegistrationResult | clientItemId:ID!, outcome:ACCEPTED/DUPLICATE/INVALID_PHONE/SELF_REGISTRATION/NOT_ALLOWED!, registrationId:ID? |
 | BlockItem | blockId:ID!, label:String!, createdAt:String! |
 
-HIDDEN MatchCard: partnerContactLabel, matchedAt, roomId는 null, canChat=false. RESTRICTED MatchCard는 연락 중단 후 기록 보존용이며 canChat=false, roomId=null. 공개 경험이 없는 사용자는 기존에 숨긴 식별정보를 계속 반환하지 않는다. partnerContactLabel은 본인이 등록 시 저장한 연락처 이름 또는 직접 입력한 별칭이다. 상대방의 자기소개용 이름/사진/전화번호는 제공하지 않는다. HIDDEN 상태에서는 상대 식별자, 연결된 registrationId, 실제 매칭 시각(또는 불필요한 정밀 정보)을 반환하지 않는다. matchedAt는 공개 후에만 반환. 공개 전 대기 목록은 개별 매칭 상태를 숨김. registeredCount는 Q03의 전체 페이지 대상 건수, matchCount는 Q04의 전체 페이지 대상 건수로 정의하며 차단/숨김 정책 적용. 등록 취소로 이미 성사된 매칭은 보존하되 사용자의 연락 철회를 기록한다. 매칭 사실 자체는 타이밍/등록 수로 추론될 수 있으므로 완전한 상대 익명성을 보장하지 않는다.
+HIDDEN MatchCard: partnerContactLabel, matchedAt, roomId는 null, canChat=false. RESTRICTED MatchCard는 연락 중단 후 기록 보존용이며 canChat=false, roomId=null. 공개 경험이 없는 사용자는 기존에 숨긴 식별정보를 계속 반환하지 않는다. partnerContactLabel은 본인이 등록 시 저장한 연락처 이름 또는 직접 입력한 별칭이다. 상대방의 자기소개용 이름/사진/전화번호는 제공하지 않는다. HIDDEN 상태에서는 상대 식별자, 연결된 registrationId, 실제 매칭 시각(또는 불필요한 정밀 정보)을 반환하지 않는다. matchedAt는 공개 후에만 반환. 공개 전 대기 목록은 개별 매칭 상태를 숨김. registeredCount는 Q03의 전체 페이지 대상 건수, matchCount는 Q04의 전체 페이지 대상 건수로 정의하며 차단/숨김 정책 적용. 매칭된 등록은 공개 여부와 관계없이 취소할 수 없다. 매칭 사실 자체는 타이밍/등록 수로 추론될 수 있으므로 완전한 상대 익명성을 보장하지 않는다.
 
 ## 3. 인증 — AuthService (실제 Cognito 인증과 별도 계약)
 
@@ -67,8 +69,8 @@ HIDDEN MatchCard: partnerContactLabel, matchedAt, roomId는 null, canChat=false.
 | M01 | createMyProfile | displayName:String?, termsVersion:String!, privacyVersion:String!, requestId:ID! | Profile | 인증 번호와 계정 연결, 동의 시각 서버 기록, 선택 본인 이름 저장(상대 공개에 사용하지 않음). 적격성 검증은 별도 정책/서버 상태 처리 |
 | M02 | updateMyProfile | displayName:String?, pushMatch:Boolean?, pushMessage:Boolean? | Profile | 본인 수정 허용 필드만 반영 |
 | M03 | registerContacts | requestId:ID!, contacts:[{clientItemId:ID!, contactLabel:String!, phone:String!}]! | {results:[RegistrationResult]!} | 전화번호부 선택 및 직접 입력의 공통 API. 선택 번호만 처리. 누적 등록 상한·자동 만료 없음. 상호 유효 등록 및 이용 적격성 충족 시 최초 매칭 원자적 생성 |
-| M04 | cancelRegistration | registrationId:ID!, requestId:ID! | {success:Boolean!} | 본인 대기 등록 철회. 공개 전 이미 매칭됐으면 매칭 기록은 유지하면서 본인 연락 의사 철회 및 채팅 생성/송신 차단; 등록 항목은 본인 대기 화면에서 제거하고 응답은 동일 성공 형식. 공개 후 일반 매칭 해제 기능 없음 |
-| M05 | revealMatch | matchId:ID!, requestId:ID! | MatchCard | 본인이 등록한 상대 연락처 별칭 및 매칭 날짜를 공개, 본인 대기 목록에서 항목 제외. 양측 공개 및 권한 충족 시 채팅방 1개 생성 |
+| M04 | cancelRegistration | registrationId:ID!, requestId:ID! | {success:Boolean!} | 본인 WAITING 등록만 취소 가능. MATCHED는 본인의 공개 여부와 무관하게 CONFLICT로 거절하고 상태를 유지한다. |
+| M05 | revealMatch | matchId:ID!, requestId:ID! | MatchCard | 본인이 등록한 상대 연락처 별칭 및 매칭 날짜를 공개, 본인 대기 목록에서 항목 제외. 양측 공개 및 권한 충족 시 채팅방 1개 생성, 양측 CHAT_READY 알림 각 1회 |
 | M06 | leaveChatRoom | roomId:ID!, requestId:ID! | {success:Boolean!} | 어느 한쪽 나가기 시 채팅 종료 및 신규 송신 차단. 매칭 기록 유지, 새 채팅/재매칭 자동 생성 없음 |
 | M07 | markNotificationsRead | notificationIds:[ID!]! | {updatedCount:Int!} | 본인 알림 읽음 처리 |
 | M08 | upsertPushDevice | deviceId:ID!, token:String!, platform:ANDROID/IOS! | {success:Boolean!} | 인증 사용자 장치 토큰 연결 |
@@ -112,6 +114,14 @@ M02는 필드가 없으면 변경하지 않는다. 등록 인원 누적 상한 �
 - 여러 사람을 등록하는 경우에도 응답으로 대상별 matched 값이나 상대 사용자 ID를 주지 않는다. 매칭 발생은 매칭 목록/본인 이벤트로 통지.
 - DUPLICATE는 본인 중복 등록만 나타낸다. NOT_ALLOWED에는 타인의 차단 여부/가입 여부 등 식별 가능한 이유를 제공하지 않는다.
 
+### M04: 등록 취소
+
+본인 소유의 유효한 등록을 조회하고 M03과 같은 원자적 처리 범위에서 상태를 검사한다. 취소가 먼저 확정되면 WAITING → CANCELLED로 전환하며 이후 반대 등록만으로는 매칭이 생기지 않는다. 같은 requestId로 성공한 취소를 재시도하면 같은 성공을 반환한다. 새 키로 이미 취소되었거나 존재하지 않는 등록을 요청하면 NOT_FOUND를 반환한다. 매칭이 먼저 확정되면 양측 모두 취소할 수 없다. M04 거절은 등록·매칭·공개 상태·채팅 권한을 변경하지 않으며 상대에게 알리지 않는다. 기존 차단·신고·나가기·탈퇴는 각 전용 작업으로 처리한다.
+
+- 입력은 registrationId, requestId를 유지한다. 성공 시 `{success:true}`를 반환한다. Flutter 어댑터는 성공을 확인하고 `Future<void>`를 완료한다.
+- 이미 매칭된 본인 등록은 공개 후에도 `errors[].extensions.code=CONFLICT`로 거절한다. 소유하지 않은 ID는 NOT_FOUND로 처리한다. 응답에 matchId, 이름, 매칭 시각을 넣지 않는다.
+- Q03은 미매칭 등록과 미공개 매칭 등록에 동일한 필드를 반환한다. 개별 상태나 취소 가능 여부를 내려주지 않는다. 취소 거절 시 Q02·Q03·Q04를 재조회한다. 취소 결과로 매칭 상대를 추론할 가능성은 남는다.
+
 ### Q04: 매칭 목록
 
 공개 전:
@@ -136,7 +146,7 @@ M02는 필드가 없으면 변경하지 않는다. 등록 인원 누적 상한 �
 {"matchId":"mat_001","state":"REVEALED","partnerContactLabel":"테스트 B","matchedAt":"2026-12-19T05:00:00Z","canChat":true,"roomId":"room_001"}
 ```
 
-상대도 아직 확인하지 않았다면 canChat=false, roomId=null. 양측 공개가 끝나야 채팅방 한 개를 생성한다. 반환 이름은 요청자 본인의 등록 별칭이며 상대 가입 이름·전화번호·다른 등록 목록은 반환하지 않는다. 공개 후 해당 항목은 요청자의 대기 목록에서 제외한다.
+상대도 아직 확인하지 않았다면 canChat=false, roomId=null. 양측 공개가 끝나야 채팅방 한 개를 생성한다. 반환 이름은 요청자 본인의 등록 별칭이며 상대 가입 이름·전화번호·다른 등록 목록은 반환하지 않는다. 공개 시 원본 등록과 매칭을 보존하고 Q03과 Q02의 등록 수에서 본인 항목만 제외한다. 상대의 카드와 대기 목록은 상대가 직접 공개할 때까지 유지한다. 최초 매칭 시 양측에 MATCH_CREATED를 한 건씩 기록한다. 양측 공개 시 매칭 ID별 방 생성과 양측 CHAT_READY 기록을 원자적으로 처리한다. 같은 키 재시도와 다른 키 중복 공개 모두 기존 카드의 최신 상태를 반환하고 알림과 방을 중복 생성하지 않는다.
 
 ### Q05: 앱 내 알림
 
@@ -166,7 +176,7 @@ senderId는 서버에서 인증 정보로 확인. 상대방 수신 시 isMine=fa
 | ID | 논리 구독 | 이벤트 | 권한 |
 |---|---|---|---|
 | S01 | onMyStateChanged | MATCH_CREATED, MATCH_UPDATED, CHAT_READY, NOTIFICATION_CREATED, REGISTRATION_CHANGED 등의 상태 변경 힌트 | 연결된 인증 사용자만. 매칭 전 타인의 등록 이벤트 통지 금지 |
-| S02 | onRoomStateChanged(roomId) | MESSAGE_CREATED, READ_UPDATED, ROOM_CLOSED 등의 변경 힌트 | 허용된 대화방 참여자만. 나가기/차단/연락 철회 시 권한 재검사 및 구독 종료 |
+| S02 | onRoomStateChanged(roomId) | MESSAGE_CREATED, READ_UPDATED, ROOM_CLOSED 등의 변경 힌트 | 허용된 대화방 참여자만. 나가기/차단/탈퇴 시 권한 재검사 및 구독 종료 |
 
 - 구독 payload는 {eventId:ID!, type:String!, resourceId:ID?} 최소 정보. 매칭 미공개 상태 식별정보 없음. 프론트는 관련 Query 재조회하여 데이터 확정.
 - 이벤트 중복/순서 뒤바뀜 처리, 앱 재연결·포그라운드 전환 시 조회로 복구.
@@ -235,6 +245,8 @@ docs/                        # 공동 관리: 명세서
 - [ ] 인증 플로우와 실제 Amplify 설정/개발 환경
 - [x] 가입: 전화번호 인증 필수, 본인 이름 선택, 상대 표시명은 연락처 별칭
 - [ ] 연령 및 서비스 목적 충돌 해소, 별도 이용 적격성 검증 방식, 동의 버전
+- [ ] M03과 M04 동시 처리 시 조건부 갱신 방식, M04 거절 코드와 SDK 매핑, 반복 취소 시도 제한
+- [ ] M05 양측 동시 공개 시 방·알림 유일성 및 재시도 응답 통합 검증
 - [x] 공개 전 대기 목록 유지, 본인 공개 후 제외; 양쪽 공개 후 채팅 생성
 - [ ] API operation명, 필드명, 타입, null 처리, 오류 규격
 - [ ] 요청 제한, 페이지네이션, 중복 요청 처리

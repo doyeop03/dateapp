@@ -33,6 +33,8 @@ abstract interface class RegistrationService {
     List<RegistrationInput> contacts, {
     required String requestId,
   });
+
+  /// M04는 매칭 전까지만 허용합니다. 매칭이 먼저 성사되면 ApiError.conflict입니다.
   Future<void> cancelRegistration(
     String registrationId, {
     required String requestId,

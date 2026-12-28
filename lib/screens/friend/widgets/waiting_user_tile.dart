@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/waiting_user.dart';
+import '../../../services/auth_service.dart';
 import '../../../services/match_controller.dart';
 import '../friend_screen.dart';
 import '../match_feedback.dart';
@@ -21,7 +22,7 @@ class WaitingUserTile extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('등록을 취소할까요?'),
-        content: Text('${user.name}의 번호를 대기 목록에서 지우고 연락 의사를 철회해요.'),
+        content: Text('${user.name}의 등록은 매칭 전에만 취소할 수 있어요.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -40,7 +41,13 @@ class WaitingUserTile extends StatelessWidget {
       await MatchController.instance.cancel(user.id);
       messenger.showSnackBar(const SnackBar(content: Text('등록을 취소했어요.')));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(matchErrorMessage(error))));
+      if (!context.mounted) return;
+      final message = error == ApiError.conflict
+          ? '매칭 전에만 등록을 취소할 수 있어요.'
+          : matchErrorMessage(error);
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

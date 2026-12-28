@@ -29,6 +29,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('테스트 별칭'), findsOneWidget);
 
+    Future<void> requestCancel() async {
+      await tester.ensureVisible(find.byTooltip('등록 관리'));
+      await tester.tap(find.byTooltip('등록 관리'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('등록 취소'));
+      await tester.pumpAndSettle();
+    }
+
+    await requestCancel();
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('매칭 테스트'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('매칭 시뮬레이션'));
@@ -47,6 +58,16 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await requestCancel();
+    await tester.tap(find.text('등록 취소'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('매칭 전에만'), findsOneWidget);
+    expect(find.text('테스트 별칭'), findsOneWidget);
+    expect(find.byTooltip('등록 관리'), findsOneWidget);
+    await tester.ensureVisible(find.text('비공개'));
+    await tester.tap(find.text('비공개'));
+    await tester.pumpAndSettle();
+    expect(find.text('상대 공개'), findsOneWidget);
     await tester.tap(find.byTooltip('알림 1개'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(ctrl.snapshot.value.notifications.single.title));
@@ -55,6 +76,8 @@ void main() {
     await tester.tap(find.text('상대 공개'));
     await tester.pumpAndSettle();
     expect(find.text('테스트 별칭'), findsOneWidget);
+    expect(ctrl.snapshot.value.waiting, isEmpty);
+    expect(find.byTooltip('등록 관리'), findsNothing);
     expect(find.text('+821000000020'), findsNothing);
     expect(find.text('채팅하기'), findsNothing);
     await ctrl.runTest(

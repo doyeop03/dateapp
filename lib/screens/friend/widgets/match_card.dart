@@ -55,70 +55,66 @@ class _MatchCardState extends State<MatchCard> {
       curve: Curves.easeOutBack,
       builder: (context, scale, child) =>
           Transform.scale(scale: scale, child: child),
-      child: GestureDetector(
-        excludeFromSemantics: true,
-        onTap: partner == null && !restricted && !_revealing ? _reveal : null,
-        child: AnimatedContainer(
-          duration: reducedMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
-          decoration: BoxDecoration(
-            color: partner == null
-                ? FriendColors.matchCardBackground
-                : Colors.white,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: FriendColors.matchCardBorder),
-          ),
-          child: Column(
-            children: [
-              CircleAvatar(
-                radius: 25,
-                backgroundColor: FriendColors.primary,
-                child: Icon(
-                  restricted
-                      ? Icons.block
-                      : partner == null
-                      ? Icons.lock_outline
-                      : Icons.favorite,
-                  color: Colors.white,
-                ),
+      child: AnimatedContainer(
+        duration: reducedMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+        decoration: BoxDecoration(
+          color: partner == null
+              ? FriendColors.matchCardBackground
+              : Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: FriendColors.matchCardBorder),
+        ),
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 25,
+              backgroundColor: FriendColors.primary,
+              child: Icon(
+                restricted
+                    ? Icons.block
+                    : partner == null
+                    ? Icons.lock_outline
+                    : Icons.favorite,
+                color: Colors.white,
               ),
-              const SizedBox(height: 10),
-              Text(
-                partner ?? '비공개',
-                textAlign: TextAlign.center,
-                style: FriendTextStyles.matchPrivateText,
-              ),
-              if (date.isNotEmpty)
-                Text(date, style: FriendTextStyles.matchDateText),
-              const SizedBox(height: 6),
-              if (restricted)
-                const Text('연락 중단')
-              else if (partner == null)
-                TextButton(
-                  onPressed: _revealing ? null : _reveal,
-                  child: Text(_revealing ? '공개 중…' : '상대 공개'),
-                )
-              else if (roomId != null)
-                TextButton.icon(
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => ChatDetailScreen(roomId: roomId),
-                    ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              partner ?? '비공개',
+              textAlign: TextAlign.center,
+              style: FriendTextStyles.matchPrivateText,
+            ),
+            if (date.isNotEmpty)
+              Text(date, style: FriendTextStyles.matchDateText),
+            const SizedBox(height: 6),
+            if (restricted)
+              const Text('연락 중단')
+            else if (partner == null)
+              TextButton(
+                onPressed: _revealing ? null : _reveal,
+                child: Text(_revealing ? '공개 중…' : '상대 공개'),
+              )
+            else if (roomId != null)
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ChatDetailScreen(roomId: roomId),
                   ),
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: const Text('채팅하기'),
-                )
-              else
-                const Text(
-                  '양쪽 모두 공개하면 채팅이 열려요.',
-                  textAlign: TextAlign.center,
-                  style: FriendTextStyles.matchDateText,
                 ),
-              SafetyMenu(matchId: widget.match.id, allowBlock: !restricted),
-            ],
-          ),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('채팅하기'),
+              )
+            else
+              const Text(
+                '양쪽 모두 공개하면 채팅이 열려요.',
+                textAlign: TextAlign.center,
+                style: FriendTextStyles.matchDateText,
+              ),
+            SafetyMenu(matchId: widget.match.id, allowBlock: !restricted),
+          ],
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_test_app/models/notification_item.dart';
 import 'package:my_test_app/models/match_item.dart';
 import 'package:my_test_app/models/user_profile.dart';
 import 'package:my_test_app/services/auth_service.dart';
@@ -215,30 +216,69 @@ void main() {
     expect((await api.listMyMatches()).items, isEmpty);
   });
 
-  test('대기 취소는 매칭 전후 같은 응답이고 미공개 매칭의 연락을 제한한다', () async {
+  test('매칭 전 취소는 재시도해도 성공하고 이후 반대 등록만으로는 매칭되지 않는다', () async {
     await login(a);
     final first = await register(b);
-    await api.cancelRegistration(first.registrationId!, requestId: key());
+    await api.cancelRegistration(first.registrationId!, requestId: 'cancel');
+    await api.cancelRegistration(first.registrationId!, requestId: 'cancel');
+    expect((await api.listMyRegistrations()).items, isEmpty);
     await login(b);
     await register(a);
     expect((await api.listMyMatches()).items, isEmpty);
-    final waiting = (await api.listMyRegistrations()).items.single;
-    await login(a);
-    await register(b);
-    await login(b);
-    await api.cancelRegistration(waiting.id, requestId: 'withdraw');
-    await api.cancelRegistration(waiting.id, requestId: 'withdraw');
-    expect((await api.listMyRegistrations()).items, isEmpty);
-    final card = (await api.listMyMatches()).items.single;
-    expect(card.state, CardState.restricted);
-    expect(card.partnerContactLabel, isNull);
-    await expectLater(
-      api.revealMatch(card.id, requestId: key()),
-      throwsA(ApiError.forbidden),
+    expect((await api.listMyNotifications()).items, isEmpty);
+  });
+
+  test('매칭 직후부터 양측 공개 이후까지 기존 등록 ID로도 취소할 수 없다', () async {
+    final id = await mutual();
+    final bEntry = (await api.listMyRegistrations()).items.single.id;
+    Future<void> rejectCancel(String entry) => expectLater(
+      api.cancelRegistration(entry, requestId: key()),
+      throwsA(ApiError.conflict),
     );
-    await register(a);
-    expect((await api.listMyMatches()).items.single.id, card.id);
+
+    await rejectCancel(bEntry);
+    expect((await api.listMyRegistrations()).items.single.id, bEntry);
+    expect((await api.listMyMatches()).items.single.state, CardState.hidden);
+    final first = await api.revealMatch(id, requestId: 'first');
+    expect(first.partnerContactLabel, '내가 저장한 A');
+    expect(first.canChat, isFalse);
+    expect((await api.listMyRegistrations()).items, isEmpty);
+    await rejectCancel(bEntry);
+    await login(a);
+    final aEntry = (await api.listMyRegistrations()).items.single.id;
+    await rejectCancel(aEntry);
+    final hidden = (await api.listMyMatches()).items.single;
+    expect(hidden.state, CardState.hidden);
+    expect(hidden.partnerContactLabel, isNull);
+    expect(hidden.roomId, isNull);
     expect((await api.listMyChatRooms()).items, isEmpty);
+    expect(
+      (await api.listMyNotifications()).items.single.type,
+      NoticeType.matchCreated,
+    );
+
+    final card = await api.revealMatch(id, requestId: 'second');
+    expect(card.partnerContactLabel, '내가 저장한 B');
+    expect(card.canChat, isTrue);
+    await rejectCancel(aEntry);
+    for (final phone in [a, b]) {
+      await login(phone);
+      final retry = await api.revealMatch(
+        id,
+        requestId: phone == a ? 'second' : 'first',
+      );
+      expect(retry.roomId, card.roomId);
+      expect((await api.revealMatch(id, requestId: key())).roomId, card.roomId);
+      expect((await api.listMyChatRooms()).items.single.id, card.roomId);
+      expect((await api.listMyRegistrations()).items, isEmpty);
+      expect((await api.listMyMatches()).items.single.id, id);
+      final notices = (await api.listMyNotifications()).items;
+      expect(notices.map((n) => n.type), [
+        NoticeType.chatReady,
+        NoticeType.matchCreated,
+      ]);
+      expect(notices.first.roomId, card.roomId);
+    }
   });
 
   for (final restriction in ['leave', 'block']) {
@@ -518,25 +558,29 @@ void main() {
     expect((await api.listMyNotifications()).items.first.isRead, isFalse);
   });
 
-  test('상호등록 전에 취소한 번호와 미공개 취소 후 재등록 결과는 동일하다', () async {
+  test('같은 대기 목록에서 미매칭 등록만 취소하고 매칭된 항목은 공개 전까지 유지한다', () async {
     await login(a);
-    final contacts = await api.registerContacts([
-      const RegistrationInput(b, label: '가상 B', clientItemId: 'one'),
-      const RegistrationInput(c, label: '가상 C', clientItemId: 'two'),
-    ], requestId: 'batch');
+    final matched = await register(b);
+    final other = await register(c);
+    final before = (await api.listMyRegistrations()).items;
     await login(b);
     await register(a);
     await login(a);
-    final waiting = (await api.listMyRegistrations()).items;
-    expect(waiting, hasLength(2));
-    await api.cancelRegistration(contacts[0].registrationId!, requestId: 'one');
-    await api.cancelRegistration(contacts[1].registrationId!, requestId: 'two');
-    expect((await api.listMyRegistrations()).items, isEmpty);
-    expect((await register(b)).outcome, (await register(c)).outcome);
-    expect(
-      (await api.listMyMatches()).items.single.state,
-      CardState.restricted,
+    final after = (await api.listMyRegistrations()).items;
+    expect(after.map((r) => r.id), before.map((r) => r.id));
+    await expectLater(
+      api.cancelRegistration(matched.registrationId!, requestId: key()),
+      throwsA(ApiError.conflict),
     );
+    await api.cancelRegistration(other.registrationId!, requestId: key());
+    expect(
+      (await api.listMyRegistrations()).items.single.id,
+      matched.registrationId,
+    );
+    expect((await register(b)).outcome, RegistrationOutcome.duplicate);
+    expect((await register(c)).outcome, RegistrationOutcome.registered);
+    expect((await api.listMyMatches()).items.single.state, CardState.hidden);
+    expect((await api.listMyNotifications()).items, hasLength(1));
   });
 
   test('메시지를 ID 기준으로 최신순 조회하고 기존 읽음 이벤트를 재처리해도 감소하지 않는다', () async {

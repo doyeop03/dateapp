@@ -326,12 +326,13 @@ class MockMatchService extends MockAuthBackend implements SigBackend {
     String registrationId, {
     required String requestId,
   }) => _write<void>('cancel', requestId, registrationId, (a) {
-    final entry = _waiting(a.id).firstWhere(
-      (r) => r.id == registrationId,
+    // 공개 후에도 원본 등록에서 소유권과 매칭 여부를 한 번에 검사합니다.
+    final entry = _entries.values.firstWhere(
+      (r) => r.owner == a.id && r.id == registrationId && !r.cancelled,
       orElse: () => throw ApiError.notFound,
     );
+    if (entry.signal != null) throw ApiError.conflict;
     entry.cancelled = true;
-    if (entry.signal case final match?) _restrict(match);
     _hint(a.id, 'REGISTRATION_CHANGED', registrationId);
   });
 
