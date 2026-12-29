@@ -5,6 +5,7 @@ class WaitingUser {
   final String phone;
   final DateTime registeredAt;
   final bool isMatched;
+  final bool canCancel;
 
   const WaitingUser({
     required this.id,
@@ -12,5 +13,6 @@ class WaitingUser {
     required this.phone,
     required this.registeredAt,
     this.isMatched = false,
+    this.canCancel = false,
   });
 }
