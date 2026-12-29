@@ -4,10 +4,12 @@ import '../../../models/waiting_user.dart';
 import 'waiting_user_tile.dart';
 
 class WaitingUserListCard extends StatelessWidget {
-  final ValueChanged<WaitingUser>? onCancel;
   final List<WaitingUser> users;
 
-  const WaitingUserListCard({super.key, required this.users, this.onCancel});
+  const WaitingUserListCard({
+    super.key,
+    required this.users,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,6 @@ class WaitingUserListCard extends StatelessWidget {
 
           return WaitingUserTile(
             user: user,
-            onCancel: onCancel,
             showDivider: !isLast,
           );
         }),
@@ -38,3 +39,4 @@ class WaitingUserListCard extends StatelessWidget {
     );
   }
 }
+

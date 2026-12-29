@@ -1,7 +1,6 @@
 import Contacts
 import Flutter
 import UIKit
-import Security
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -15,49 +14,6 @@ import Security
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PhoneContacts") else { return }
-    #if SIG_DEVELOPMENT
-    FlutterMethodChannel(name: "sig/mock-session", binaryMessenger: registrar.messenger())
-      .setMethodCallHandler { call, result in
-        var query: [String: Any] = [
-          kSecClass as String: kSecClassGenericPassword,
-          kSecAttrService as String: "sig.mock.session",
-          kSecAttrAccount as String: "accessToken"
-        ]
-        var status: OSStatus
-        switch call.method {
-        case "read":
-          query[kSecReturnData as String] = true
-          var item: CFTypeRef?
-          status = SecItemCopyMatching(query as CFDictionary, &item)
-          if status == errSecSuccess, let bytes = item as? Data {
-            result(String(data: bytes, encoding: .utf8))
-            return
-          }
-        case "delete":
-          status = SecItemDelete(query as CFDictionary)
-        case "write":
-          guard let token = call.arguments as? String else {
-            result(FlutterError(code: "token", message: "Missing token", details: nil))
-            return
-          }
-          let values: [String: Any] = [
-            kSecValueData as String: Data(token.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-          ]
-          status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
-          if status == errSecItemNotFound {
-            query.merge(values) { _, new in new }
-            status = SecItemAdd(query as CFDictionary, nil)
-          }
-        default: result(FlutterMethodNotImplemented); return
-        }
-        if status == errSecSuccess || (status == errSecItemNotFound && call.method != "write") {
-          result(nil)
-        } else {
-          result(FlutterError(code: "keychain", message: "Keychain error", details: status))
-        }
-      }
-    #endif
     FlutterMethodChannel(name: "sig/contacts", binaryMessenger: registrar.messenger())
       .setMethodCallHandler { call, result in
         switch call.method {

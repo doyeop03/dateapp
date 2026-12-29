@@ -1,6 +1,3 @@
-import 'models/notification_item.dart';
-import 'services/local_sig_api.dart';
-import 'screens/chat/room_messages.dart';
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_text_styles.dart';
@@ -49,19 +46,7 @@ class SigApp extends StatelessWidget {
 /// 이 화면에서 하단 탭을 누르면
 /// 홈 / 친구 / 채팅 / 마이페이지로 화면이 바뀜.
 class MainNavigation extends StatefulWidget {
-  final List<Widget>? serverPages;
-  final LocalSigApi? api;
-  final VoidCallback? onNoticeReturn;
-  final int noticeCount;
-  final int unread;
-  const MainNavigation({
-    super.key,
-    this.serverPages,
-    this.unread = 0,
-    this.api,
-    this.onNoticeReturn,
-    this.noticeCount = 0,
-  });
+  const MainNavigation({super.key});
 
   @override
   State<MainNavigation> createState() => _MainNavigationState();
@@ -105,44 +90,13 @@ class _MainNavigationState extends State<MainNavigation> {
   ///
   /// Navigator.push()는 새 화면으로 이동할 때 사용함.
   /// 여기서는 NoticePage를 새 화면으로 띄움.
-  Future<void> _openNoticePage() async {
-    final api = widget.api;
-    final notice = await Navigator.push<Notice>(
+  void _openNoticePage() {
+    Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => NoticePage(api: api)),
+      MaterialPageRoute(
+        builder: (_) => const NoticePage(),
+      ),
     );
-    if (!mounted || api == null) return;
-    widget.onNoticeReturn?.call();
-    if (notice == null) return;
-    if (notice.roomId == null) {
-      _changeTab(1);
-      return;
-    }
-    _changeTab(2);
-    try {
-      final cards = await api.matchCards().timeout(const Duration(seconds: 10));
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-      final card = cards.where((c) => c.roomId == notice.roomId).firstOrNull;
-      if (card == null) throw StateError('Unavailable');
-      final changed = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => RoomMessages(
-            api: api,
-            matchId: card.id,
-            roomId: card.roomId!,
-            partner: card.label!,
-          ),
-        ),
-      );
-      if (mounted && changed == true) widget.onNoticeReturn?.call();
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('채팅방을 열 수 없어요.')));
-      }
-    }
   }
 
   @override
@@ -152,7 +106,7 @@ class _MainNavigationState extends State<MainNavigation> {
       appBar: _buildAppBar(),
 
       /// 현재 선택된 탭 번호에 맞는 화면 표시
-      body: (widget.serverPages ?? _pages)[_selectedIndex],
+      body: _pages[_selectedIndex],
 
       /// 하단 네비게이션 바
       bottomNavigationBar: _buildBottomNavigationBar(),
@@ -165,19 +119,19 @@ class _MainNavigationState extends State<MainNavigation> {
   /// 따로 함수로 빼면 코드가 읽기 쉬워짐.
   AppBar _buildAppBar() {
     return AppBar(
-      automaticallyImplyLeading: false,
-      title: const Text('SIG', style: AppTextStyles.appTitle),
+      title: const Text(
+        'SIG',
+        style: AppTextStyles.appTitle,
+      ),
       actions: [
         IconButton(
-          tooltip: '알림',
+          /// 알림 페이지로 이동
           onPressed: _openNoticePage,
-          icon: Badge.count(
-            count: widget.noticeCount,
-            isLabelVisible: widget.noticeCount > 0,
-            child: const Icon(
-              Icons.notifications_none,
-              color: AppColors.primary,
-            ),
+
+          /// 알림 아이콘
+          icon: const Icon(
+            Icons.notifications_none,
+            color: AppColors.primary,
           ),
         ),
       ],
@@ -207,18 +161,23 @@ class _MainNavigationState extends State<MainNavigation> {
       onTap: _changeTab,
 
       /// 하단 탭 아이템들
-      items: [
-        BottomNavigationBarItem(icon: Icon(Icons.home), label: '홈'),
-        BottomNavigationBarItem(icon: Icon(Icons.person_add), label: '친구추가'),
+      items: const [
         BottomNavigationBarItem(
-          icon: Badge.count(
-            count: widget.unread,
-            isLabelVisible: widget.unread > 0,
-            child: const Icon(Icons.comment),
-          ),
+          icon: Icon(Icons.home),
+          label: '홈',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person_add),
+          label: '친구추가',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.comment),
           label: '채팅',
         ),
-        BottomNavigationBarItem(icon: Icon(Icons.settings), label: '설정'),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.settings),
+          label: '설정',
+        ),
       ],
     );
   }

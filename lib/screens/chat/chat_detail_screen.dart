@@ -7,7 +7,10 @@ import '../../services/chat_service.dart';
 class ChatDetailScreen extends StatefulWidget {
   final String roomId;
 
-  const ChatDetailScreen({super.key, required this.roomId});
+  const ChatDetailScreen({
+    super.key,
+    required this.roomId,
+  });
 
   @override
   State<ChatDetailScreen> createState() => _ChatDetailScreenState();
@@ -72,11 +75,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             backgroundColor: Colors.white,
             elevation: 1,
             leading: IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Color(0xFF1F2937),
-                size: 20,
-              ),
+              icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF1F2937), size: 20),
               onPressed: () => Navigator.pop(context),
             ),
             title: Row(
@@ -86,11 +85,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   backgroundColor: AppColors.primary,
                   child: Text(
                     room.targetName.isNotEmpty ? room.targetName[0] : '유',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -99,11 +94,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   children: [
                     Text(
                       room.targetName,
-                      style: const TextStyle(
-                        color: Color(0xFF1F2937),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
+                      style: const TextStyle(color: Color(0xFF1F2937), fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                     const Text(
                       '매칭 완료 상대방',
@@ -120,10 +111,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               Expanded(
                 child: ListView.builder(
                   controller: _scrollController,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                   itemCount: room.messages.length,
                   itemBuilder: (context, index) {
                     final message = room.messages[index];
@@ -134,10 +122,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
               // 하단 메시지 입력창
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   boxShadow: [
@@ -158,16 +143,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           onSubmitted: (_) => _sendMessage(),
                           decoration: InputDecoration(
                             hintText: '메시지를 입력하세요...',
-                            hintStyle: const TextStyle(
-                              color: Color(0xFF9CA3AF),
-                              fontSize: 14,
-                            ),
+                            hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
                             filled: true,
                             fillColor: const Color(0xFFF3F4F6),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
                               borderSide: BorderSide.none,
@@ -216,95 +195,75 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           ),
           child: Text(
             message.content,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600),
           ),
         ),
       );
     }
 
-    return messageBubble(message);
+    final isMe = message.isMe;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (!isMe) ...[
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.primary.withAlpha(40),
+              child: Text(
+                message.senderName.isNotEmpty ? message.senderName[0] : '상',
+                style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+
+          if (isMe) ...[
+            Text(
+              message.formattedTime,
+              style: const TextStyle(fontSize: 10, color: Color(0xFF9CA3AF)),
+            ),
+            const SizedBox(width: 6),
+          ],
+
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: isMe ? AppColors.primary : Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: Radius.circular(isMe ? 18 : 4),
+                  bottomRight: Radius.circular(isMe ? 4 : 18),
+                ),
+                boxShadow: isMe
+                    ? null
+                    : [BoxShadow(color: Colors.black.withAlpha(5), blurRadius: 6, offset: const Offset(0, 2))],
+              ),
+              child: Text(
+                message.content,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isMe ? Colors.white : const Color(0xFF1F2937),
+                  height: 1.3,
+                ),
+              ),
+            ),
+          ),
+
+          if (!isMe) ...[
+            const SizedBox(width: 6),
+            Text(
+              message.formattedTime,
+              style: const TextStyle(fontSize: 10, color: Color(0xFF9CA3AF)),
+            ),
+          ],
+        ],
+      ),
+    );
   }
-}
-
-Widget messageBubble(Message message) {
-  final isMe = message.isMe;
-
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6.0),
-    child: Row(
-      mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (!isMe) ...[
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.primary.withAlpha(40),
-            child: Text(
-              message.senderName.isNotEmpty ? message.senderName[0] : '상',
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-
-        if (isMe) ...[
-          Text(
-            message.readByOther
-                ? '읽음 · ${message.formattedTime}'
-                : message.formattedTime,
-            style: const TextStyle(fontSize: 10, color: Color(0xFF9CA3AF)),
-          ),
-          const SizedBox(width: 6),
-        ],
-
-        Flexible(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isMe ? AppColors.primary : Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(18),
-                topRight: const Radius.circular(18),
-                bottomLeft: Radius.circular(isMe ? 18 : 4),
-                bottomRight: Radius.circular(isMe ? 4 : 18),
-              ),
-              boxShadow: isMe
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(5),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-            ),
-            child: Text(
-              message.content,
-              style: TextStyle(
-                fontSize: 14,
-                color: isMe ? Colors.white : const Color(0xFF1F2937),
-                height: 1.3,
-              ),
-            ),
-          ),
-        ),
-
-        if (!isMe) ...[
-          const SizedBox(width: 6),
-          Text(
-            message.formattedTime,
-            style: const TextStyle(fontSize: 10, color: Color(0xFF9CA3AF)),
-          ),
-        ],
-      ],
-    ),
-  );
 }

@@ -5,7 +5,6 @@ class Message {
   final String content;
   final DateTime timestamp;
   final bool isMe;
-  final bool readByOther;
 
   Message({
     required this.id,
@@ -14,7 +13,6 @@ class Message {
     required this.content,
     required this.timestamp,
     required this.isMe,
-    this.readByOther = false,
   });
 
   String get formattedTime {
