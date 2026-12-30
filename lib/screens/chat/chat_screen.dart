@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../models/chat_room.dart';
-import '../../services/chat_service.dart';
+
+import '../../services/match_controller.dart';
 import 'widgets/chat_list_tile.dart';
 
 class ChatPage extends StatelessWidget {
@@ -10,9 +10,10 @@ class ChatPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: ChatColors.background,
-      child: ValueListenableBuilder<List<ChatRoom>>(
-        valueListenable: ChatService.instance.chatRoomsNotifier,
-        builder: (context, rooms, child) {
+      child: ValueListenableBuilder(
+        valueListenable: MatchController.instance.snapshot,
+        builder: (context, snapshot, child) {
+          final rooms = snapshot.rooms;
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 26, 16, 30),
             child: Column(
@@ -30,7 +31,7 @@ class ChatPage extends StatelessWidget {
                     ),
                     child: const Center(
                       child: Text(
-                        '게스트 모드에서는 채팅을 지원하지 않아요.',
+                        '두 사람 모두 상대를 공개하면 채팅이 열려요.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey, fontSize: 14),
                       ),
@@ -41,7 +42,8 @@ class ChatPage extends StatelessWidget {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: rooms.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       return ChatListTile(room: rooms[index]);
                     },
@@ -66,10 +68,7 @@ class ChatColors {
 class ChatTitleSection extends StatelessWidget {
   final int roomCount;
 
-  const ChatTitleSection({
-    super.key,
-    required this.roomCount,
-  });
+  const ChatTitleSection({super.key, required this.roomCount});
 
   @override
   Widget build(BuildContext context) {

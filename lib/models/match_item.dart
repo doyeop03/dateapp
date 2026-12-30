@@ -1,18 +1,18 @@
-// 매칭 성공 데이터 모델
+enum CardState { hidden, revealed, restricted }
+
+/// Q04의 비공개 카드에는 등록 ID, 상대 정보, 시각이 들어오지 않습니다.
 class MatchItem {
   final String id;
-  final String targetName;
-  final String targetPhone;
-  final String? targetProfileImage;
-  final String date;
-  final DateTime matchedAt;
-
+  final CardState state;
+  final String? partnerContactLabel;
+  final DateTime? matchedAt;
+  final String? roomId;
   const MatchItem({
     required this.id,
-    required this.targetName,
-    required this.targetPhone,
-    this.targetProfileImage,
-    required this.date,
-    required this.matchedAt,
+    required this.state,
+    this.partnerContactLabel,
+    this.matchedAt,
+    this.roomId,
   });
+  bool get canChat => state == CardState.revealed && roomId != null;
 }

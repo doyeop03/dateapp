@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../models/match_item.dart';
-import '../../models/waiting_user.dart';
-import '../../services/match_service.dart';
+import '../../services/match_controller.dart';
 import '../register/register_friend_screen.dart';
 import 'widgets/match_card_grid.dart';
 import 'widgets/waiting_user_list_card.dart';
@@ -12,81 +10,85 @@ class FriendPage extends StatelessWidget {
   void _openRegisterFriendScreen(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const RegisterFriendScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const RegisterFriendScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final controller = MatchController.instance;
+    return ColoredBox(
       color: FriendColors.background,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const FriendSectionTitle('매칭'),
-            const SizedBox(height: 15),
-            ValueListenableBuilder<List<MatchItem>>(
-              valueListenable: MatchService.instance.matchesNotifier,
-              builder: (context, matches, child) {
-                if (matches.isEmpty) {
-                  return Container(
-                    padding: const EdgeInsets.all(24),
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(15),
+      child: RefreshIndicator(
+        onRefresh: controller.refresh,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([
+            controller.snapshot,
+            controller.loadState,
+          ]),
+          builder: (context, _) {
+            final snapshot = controller.snapshot.value;
+            final state = controller.loadState.value;
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const FriendSectionTitle('매칭 성공'),
+                  const SizedBox(height: 15),
+                  if (state.loading) const LinearProgressIndicator(),
+                  if (state.failed)
+                    TextButton.icon(
+                      onPressed: controller.refresh,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('목록을 불러오지 못했어요. 다시 시도'),
                     ),
-                    child: const Center(
-                      child: Text(
-                        '게스트 모드에서는 매칭을 지원하지 않아요.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
-                      ),
-                    ),
-                  );
-                }
-                return MatchCardGrid(matches: matches);
-              },
-            ),
-            const SizedBox(height: 25),
-            PrimaryFriendButton(
-              text: '새로운 사람 등록하기',
-              onPressed: () => _openRegisterFriendScreen(context),
-            ),
-            const SizedBox(height: 30),
-            const FriendSectionTitle('이 기기의 등록 목록'),
-            const SizedBox(height: 15),
-            ValueListenableBuilder<List<WaitingUser>>(
-              valueListenable: MatchService.instance.waitingUsersNotifier,
-              builder: (context, waitingUsers, child) {
-                if (waitingUsers.isEmpty) {
-                  return Container(
-                    padding: const EdgeInsets.all(24),
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        '등록한 번호가 없어요.',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
-                      ),
-                    ),
-                  );
-                }
-                return WaitingUserListCard(users: waitingUsers);
-              },
-            ),
-          ],
+                  if (snapshot.matches.isNotEmpty)
+                    MatchCardGrid(matches: snapshot.matches)
+                  else if (!state.loading && !state.failed)
+                    const _EmptyList('서로 번호를 등록하면 여기에 표시돼요.'),
+                  const SizedBox(height: 25),
+                  PrimaryFriendButton(
+                    text: '새로운 사람 등록하기',
+                    onPressed: () => _openRegisterFriendScreen(context),
+                  ),
+                  const SizedBox(height: 30),
+                  const FriendSectionTitle('대기중'),
+                  const SizedBox(height: 15),
+                  if (snapshot.waiting.isNotEmpty)
+                    WaitingUserListCard(users: snapshot.waiting)
+                  else if (!state.loading && !state.failed)
+                    const _EmptyList('대기중인 등록이 없어요.'),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+class _EmptyList extends StatelessWidget {
+  const _EmptyList(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: Text(
+      message,
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: Colors.grey, fontSize: 13),
+    ),
+  );
 }
 
 class FriendColors {

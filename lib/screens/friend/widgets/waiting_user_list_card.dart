@@ -6,10 +6,7 @@ import 'waiting_user_tile.dart';
 class WaitingUserListCard extends StatelessWidget {
   final List<WaitingUser> users;
 
-  const WaitingUserListCard({
-    super.key,
-    required this.users,
-  });
+  const WaitingUserListCard({super.key, required this.users});
 
   @override
   Widget build(BuildContext context) {
@@ -25,18 +22,17 @@ class WaitingUserListCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        children: List.generate(users.length, (index) {
-          final user = users[index];
-          final isLast = index == users.length - 1;
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: List.generate(users.length, (index) {
+            final user = users[index];
+            final isLast = index == users.length - 1;
 
-          return WaitingUserTile(
-            user: user,
-            showDivider: !isLast,
-          );
-        }),
+            return WaitingUserTile(user: user, showDivider: !isLast);
+          }),
+        ),
       ),
     );
   }
 }
-

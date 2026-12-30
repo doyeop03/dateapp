@@ -6,6 +6,7 @@ plugins {
 }
 
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.example.my_test_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

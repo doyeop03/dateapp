@@ -1,62 +1,26 @@
-import 'message.dart';
+import 'package:flutter/material.dart' show DateUtils;
+
+enum RoomState { active, closed }
 
 class ChatRoom {
-  final String id;
-  final String targetName;
-  final String targetPhone;
-  final String? targetProfileImage;
-  final String lastMessage;
-  final DateTime lastMessageTime;
+  final String id, matchId, targetName, lastMessage;
+  final DateTime? lastMessageTime;
   final int unreadCount;
-  final List<Message> messages;
-
-  ChatRoom({
+  final RoomState state;
+  const ChatRoom({
     required this.id,
+    required this.matchId,
     required this.targetName,
-    required this.targetPhone,
-    this.targetProfileImage,
     required this.lastMessage,
     required this.lastMessageTime,
-    this.unreadCount = 0,
-    required this.messages,
+    required this.unreadCount,
+    this.state = RoomState.active,
   });
-
-  ChatRoom copyWith({
-    String? id,
-    String? targetName,
-    String? targetPhone,
-    String? targetProfileImage,
-    String? lastMessage,
-    DateTime? lastMessageTime,
-    int? unreadCount,
-    List<Message>? messages,
-  }) {
-    return ChatRoom(
-      id: id ?? this.id,
-      targetName: targetName ?? this.targetName,
-      targetPhone: targetPhone ?? this.targetPhone,
-      targetProfileImage: targetProfileImage ?? this.targetProfileImage,
-      lastMessage: lastMessage ?? this.lastMessage,
-      lastMessageTime: lastMessageTime ?? this.lastMessageTime,
-      unreadCount: unreadCount ?? this.unreadCount,
-      messages: messages ?? this.messages,
-    );
-  }
-
   String get formattedTime {
+    final time = lastMessageTime?.toLocal();
+    if (time == null) return '';
     final now = DateTime.now();
-    final diff = now.difference(lastMessageTime);
-
-    if (diff.inMinutes < 1) {
-      return '방금전';
-    } else if (diff.inHours < 24 && now.day == lastMessageTime.day) {
-      final hour = lastMessageTime.hour > 12 ? '오후 ${lastMessageTime.hour - 12}' : '오전 ${lastMessageTime.hour}';
-      final minute = lastMessageTime.minute.toString().padLeft(2, '0');
-      return '$hour:$minute';
-    } else if (diff.inDays < 2) {
-      return '어제';
-    } else {
-      return '${lastMessageTime.month}/${lastMessageTime.day}';
-    }
+    if (!DateUtils.isSameDay(time, now)) return '${time.month}/${time.day}';
+    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
 }

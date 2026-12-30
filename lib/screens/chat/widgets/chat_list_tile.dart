@@ -6,47 +6,45 @@ import '../chat_screen.dart';
 class ChatListTile extends StatelessWidget {
   final ChatRoom room;
 
-  const ChatListTile({
-    super.key,
-    required this.room,
-  });
+  const ChatListTile({super.key, required this.room});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(13),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChatDetailScreen(roomId: room.id),
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChatDetailScreen(roomId: room.id),
+            ),
+          );
+        },
+        child: Ink(
+          height: 72,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(6),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-        );
-      },
-      child: Container(
-        height: 72,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(13),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(6),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            ChatAvatar(name: room.targetName),
-            const SizedBox(width: 13),
-            Expanded(
-              child: ChatTextArea(room: room),
-            ),
-            const SizedBox(width: 10),
-            ChatTrailingInfo(room: room),
-          ],
+          child: Row(
+            children: [
+              ChatAvatar(name: room.targetName),
+              const SizedBox(width: 13),
+              Expanded(child: ChatTextArea(room: room)),
+              const SizedBox(width: 10),
+              ChatTrailingInfo(room: room),
+            ],
+          ),
         ),
       ),
     );
@@ -56,10 +54,7 @@ class ChatListTile extends StatelessWidget {
 class ChatAvatar extends StatelessWidget {
   final String name;
 
-  const ChatAvatar({
-    super.key,
-    required this.name,
-  });
+  const ChatAvatar({super.key, required this.name});
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +62,7 @@ class ChatAvatar extends StatelessWidget {
       radius: 21,
       backgroundColor: ChatColors.primary,
       child: Text(
-        name.isNotEmpty ? name[0] : '유',
+        name.isNotEmpty ? name.characters.first : '유',
         style: const TextStyle(
           color: Colors.white,
           fontSize: 16,
@@ -81,10 +76,7 @@ class ChatAvatar extends StatelessWidget {
 class ChatTextArea extends StatelessWidget {
   final ChatRoom room;
 
-  const ChatTextArea({
-    super.key,
-    required this.room,
-  });
+  const ChatTextArea({super.key, required this.room});
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +96,7 @@ class ChatTextArea extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Text(
-          room.lastMessage,
+          room.lastMessage.isEmpty ? '첫 메시지를 보내 보세요.' : room.lastMessage,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
@@ -121,10 +113,7 @@ class ChatTextArea extends StatelessWidget {
 class ChatTrailingInfo extends StatelessWidget {
   final ChatRoom room;
 
-  const ChatTrailingInfo({
-    super.key,
-    required this.room,
-  });
+  const ChatTrailingInfo({super.key, required this.room});
 
   @override
   Widget build(BuildContext context) {

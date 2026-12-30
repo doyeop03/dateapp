@@ -1,23 +1,17 @@
 class Message {
-  final String id;
-  final String roomId;
-  final String senderName;
-  final String content;
+  final String id, roomId, content;
   final DateTime timestamp;
-  final bool isMe;
-
-  Message({
+  final bool isMe, readByOther;
+  const Message({
     required this.id,
     required this.roomId,
-    required this.senderName,
     required this.content,
     required this.timestamp,
     required this.isMe,
+    required this.readByOther,
   });
-
   String get formattedTime {
-    final hour = timestamp.hour.toString().padLeft(2, '0');
-    final minute = timestamp.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
+    final time = timestamp.toLocal();
+    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
 }

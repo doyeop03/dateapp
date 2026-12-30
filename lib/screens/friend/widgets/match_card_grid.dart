@@ -6,28 +6,32 @@ import 'match_card.dart';
 class MatchCardGrid extends StatelessWidget {
   final List<MatchItem> matches;
 
-  const MatchCardGrid({
-    super.key,
-    required this.matches,
-  });
+  const MatchCardGrid({super.key, required this.matches});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: List.generate(matches.length, (index) {
-        final match = matches[index];
-        final isLast = index == matches.length - 1;
-
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(
-              right: isLast ? 0 : 15,
-            ),
-            child: MatchCard(match: match),
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = switch (constraints.maxWidth) {
+          < 340 => 1,
+          < 650 => 2,
+          _ => 3,
+        };
+        const gap = 12.0;
+        final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final match in matches)
+              SizedBox(
+                key: ValueKey(match.id),
+                width: matches.length == 1 ? constraints.maxWidth : width,
+                child: MatchCard(match: match),
+              ),
+          ],
         );
-      }),
+      },
     );
   }
 }
-
